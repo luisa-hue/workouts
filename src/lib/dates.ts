@@ -38,6 +38,23 @@ export function weekdayName(iso: string): string {
   return WEEKDAYS[fromISO(iso).getDay()];
 }
 
+export function addDays(iso: string, n: number): string {
+  const d = fromISO(iso);
+  d.setDate(d.getDate() + n);
+  return toISO(d);
+}
+
+/** 1 = Monday ... 7 = Sunday. */
+export function isoWeekday(iso: string): number {
+  const d = fromISO(iso).getDay();
+  return d === 0 ? 7 : d;
+}
+
+/** The Monday of the (Monday to Sunday) week that contains the date. */
+export function mondayOf(iso: string): string {
+  return addDays(iso, 1 - isoWeekday(iso));
+}
+
 const long = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
 const short = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
 const med = new Intl.DateTimeFormat('en-AU', { day: '2-digit', month: 'short', year: 'numeric' });

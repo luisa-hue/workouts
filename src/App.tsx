@@ -5,6 +5,7 @@ import { IndexProvider } from './lib/index-context';
 import { LiftsProvider } from './lib/lifts-context';
 import { LogsProvider } from './lib/logs-context';
 import { PlansProvider, usePlans } from './lib/plans-context';
+import { WeekProvider } from './lib/week-context';
 import TabBar, { type Tab } from './components/TabBar';
 import Login from './screens/Login';
 import Today from './screens/Today';
@@ -79,7 +80,9 @@ export default function App() {
       <LiftsProvider>
         <LogsProvider>
           <PlansProvider>
-            <Shell session={session} />
+            <WeekProvider userId={session.user.id}>
+              <Shell session={session} />
+            </WeekProvider>
           </PlansProvider>
         </LogsProvider>
       </LiftsProvider>

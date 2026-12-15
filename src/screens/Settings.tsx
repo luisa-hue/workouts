@@ -7,6 +7,7 @@ import { importWorkouts, type ImportSummary } from '../lib/importer';
 import { formatMedium } from '../lib/dates';
 import Segmented from '../components/Segmented';
 import PlanSettings from '../components/PlanSettings';
+import WeekSettings from '../components/WeekSettings';
 import { usePlans } from '../lib/plans-context';
 import { THEMES, loadTheme, saveTheme, type Theme } from '../lib/theme';
 
@@ -60,6 +61,8 @@ export default function Settings({ session }: { session: Session }) {
 
       {!hasPlan && (
         <>
+        <WeekSettings />
+
         <h2 className="section-title">Library</h2>
         <section className="card list">
           <div className="row">

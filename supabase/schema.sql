@@ -280,3 +280,41 @@ create policy "plan_sessions_update_own" on public.plan_sessions
 create policy "plan_sessions_delete_own" on public.plan_sessions
   for delete to authenticated
   using ((select auth.uid()) = user_id);
+
+-- ---------------------------------------------------------------------------
+-- Stage 6: My week
+-- The order you actually train in. One row per user. `days` looks like
+-- { "1": { "program": "BUILD", "day": 2 }, "2": { "program": "SHRED", "day": 3 } }
+-- key = the weekday you train (1 = Mon ... 7 = Sun), day = the standard workout day it points to (1 = Mon ... 5 = Fri).
+-- Deleting the row puts the app back to the standard schedule.
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.week_plan (
+  user_id    uuid        primary key default auth.uid() references auth.users (id) on delete cascade,
+  days       jsonb       not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.week_plan enable row level security;
+
+drop policy if exists "week_plan_select_own" on public.week_plan;
+drop policy if exists "week_plan_insert_own" on public.week_plan;
+drop policy if exists "week_plan_update_own" on public.week_plan;
+drop policy if exists "week_plan_delete_own" on public.week_plan;
+
+create policy "week_plan_select_own" on public.week_plan
+  for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+create policy "week_plan_insert_own" on public.week_plan
+  for insert to authenticated
+  with check ((select auth.uid()) = user_id);
+
+create policy "week_plan_update_own" on public.week_plan
+  for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+create policy "week_plan_delete_own" on public.week_plan
+  for delete to authenticated
+  using ((select auth.uid()) = user_id);
