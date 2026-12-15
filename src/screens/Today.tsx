@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Pencil, Plus, Repeat } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Pencil, Plus, Repeat, Timer as TimerIcon } from 'lucide-react';
+import TimerSheet, { type TimerTarget } from '../components/TimerSheet';
+import { DEFAULT_CONFIGS } from '../lib/timer';
+import { suggestTimer } from '../lib/timerParse';
 import Segmented from '../components/Segmented';
 import CalendarSheet from '../components/CalendarSheet';
 import AnnotatedText from '../components/AnnotatedText';
@@ -37,13 +40,21 @@ function logSummary(e: LogEntry): string {
   return load;
 }
 
-function PartCard({ part, entry, onLog }: { part: Part; entry: LogEntry | undefined; onLog: (title: string, text: string) => void }) {
+function PartCard({
+  part, entry, onLog, onTimer,
+}: {
+  part: Part;
+  entry: LogEntry | undefined;
+  onLog: (title: string, text: string) => void;
+  onTimer: (title: string, text: string) => void;
+}) {
   const title = (part.title ?? '').trim();
   const isNotes = title.toUpperCase() === 'NOTES';
   const score = prettyScoreType(part.scoreType);
   const sets = simpleSets(part.sets);
   const body = cleanDescription(part.description);
   const summary = entry ? logSummary(entry) : '';
+  const timerHint = isNotes ? null : suggestTimer(title, body);
   return (
     <section className={isNotes ? 'card part notes' : 'card part'}>
       <div className="part-head">
@@ -56,23 +67,30 @@ function PartCard({ part, entry, onLog }: { part: Part; entry: LogEntry | undefi
           <AnnotatedText text={body} />
         </p>
       )}
-      {!isNotes &&
-        (entry ? (
-          <button type="button" className="logged pressable" onClick={() => onLog(title, body)} aria-label="Edit log">
-            <Check size={16} className="logged-check" />
-            <span className="logged-text">
-              {summary && <span className="logged-main">{summary}</span>}
-              {entry.comment && <span className="logged-note">{entry.comment}</span>}
-              {!summary && !entry.comment && <span className="logged-main">Logged</span>}
-            </span>
-            <Pencil size={15} className="logged-edit" />
+      {!isNotes && (
+        <div className="part-actions">
+          {entry ? (
+            <button type="button" className="logged pressable" onClick={() => onLog(title, body)} aria-label="Edit log">
+              <Check size={16} className="logged-check" />
+              <span className="logged-text">
+                {summary && <span className="logged-main">{summary}</span>}
+                {entry.comment && <span className="logged-note">{entry.comment}</span>}
+                {!summary && !entry.comment && <span className="logged-main">Logged</span>}
+              </span>
+              <Pencil size={15} className="logged-edit" />
+            </button>
+          ) : (
+            <button type="button" className="log-btn pressable" onClick={() => onLog(title, body)}>
+              <Plus size={16} />
+              Log
+            </button>
+          )}
+          <button type="button" className="log-btn pressable" onClick={() => onTimer(title, body)} aria-label="Timer">
+            <TimerIcon size={16} />
+            {timerHint ? timerHint.label : 'Timer'}
           </button>
-        ) : (
-          <button type="button" className="log-btn pressable" onClick={() => onLog(title, body)}>
-            <Plus size={16} />
-            Log
-          </button>
-        ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -90,6 +108,17 @@ export default function Today({ onGoSettings, jumpToToday }: { onGoSettings: () 
   const [error, setError] = useState<string | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [logTarget, setLogTarget] = useState<LogTarget | null>(null);
+  const [timerTarget, setTimerTarget] = useState<TimerTarget | null>(null);
+
+  function openTimer(title: string, text: string) {
+    const suggestion = suggestTimer(title, text);
+    const workoutText = [title.trim(), text.trim()].filter(Boolean).join('\n\n') || undefined;
+    setTimerTarget({
+      id: Date.now(),
+      suggestion,
+      config: suggestion?.config ?? { ...DEFAULT_CONFIGS.EMOM, title: title.trim() || undefined, workoutText },
+    });
+  }
   const [doneBusy, setDoneBusy] = useState(false);
   const [doneError, setDoneError] = useState<string | null>(null);
 
@@ -277,6 +306,7 @@ export default function Today({ onGoSettings, jumpToToday }: { onGoSettings: () 
                 part={p}
                 entry={logs.entry(date, program, i)}
                 onLog={(title, text) => setLogTarget({ date, program, partIndex: i, title, text })}
+                onTimer={openTimer}
               />
             ))}
             {doneError && <p className="error">{doneError}</p>}
@@ -323,6 +353,7 @@ export default function Today({ onGoSettings, jumpToToday }: { onGoSettings: () 
       />
 
       <LogSheet target={logTarget} onClose={() => setLogTarget(null)} />
+      <TimerSheet target={timerTarget} onClose={() => setTimerTarget(null)} />
     </main>
   );
 }

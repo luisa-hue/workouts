@@ -1,10 +1,11 @@
-import { Calculator, Dumbbell, Settings, Trophy, type LucideIcon } from 'lucide-react';
+import { Calculator, Dumbbell, Settings, Timer, Trophy, type LucideIcon } from 'lucide-react';
 
-export type Tab = 'today' | 'prs' | 'calculator' | 'settings';
+export type Tab = 'today' | 'prs' | 'timer' | 'calculator' | 'settings';
 
 const TABS: { id: Tab; label: string; Icon: LucideIcon }[] = [
   { id: 'today', label: 'Today', Icon: Dumbbell },
   { id: 'prs', label: 'PRs', Icon: Trophy },
+  { id: 'timer', label: 'Timer', Icon: Timer },
   { id: 'calculator', label: 'Calculator', Icon: Calculator },
   { id: 'settings', label: 'Settings', Icon: Settings },
 ];

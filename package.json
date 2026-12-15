@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "tsx scripts/test-lifts.ts && tsx scripts/test-plan.ts"
+    "test": "tsx scripts/test-lifts.ts && tsx scripts/test-plan.ts && tsx scripts/test-timer.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

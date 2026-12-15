@@ -13,6 +13,10 @@ import PlanToday from './screens/PlanToday';
 import PRs from './screens/PRs';
 import Settings from './screens/Settings';
 import Calculator from './screens/Calculator';
+import TimerTab from './screens/Timer';
+import TimerScreen from './components/TimerScreen';
+import TimerIsland from './components/TimerIsland';
+import { TimerProvider } from './lib/timer-context';
 
 function Shell({ session }: { session: Session }) {
   const [tab, setTab] = useState<Tab>('today');
@@ -45,9 +49,12 @@ function Shell({ session }: { session: Session }) {
       <div hidden={tab !== 'prs'}>
         <PRs />
       </div>
+      {tab === 'timer' && <TimerTab />}
       {tab === 'calculator' && <Calculator />}
       {tab === 'settings' && <Settings session={session} />}
       <TabBar tab={tab} onChange={changeTab} />
+      <TimerScreen />
+      <TimerIsland />
     </div>
   );
 }
@@ -81,7 +88,9 @@ export default function App() {
         <LogsProvider>
           <PlansProvider>
             <WeekProvider userId={session.user.id}>
-              <Shell session={session} />
+              <TimerProvider>
+                <Shell session={session} />
+              </TimerProvider>
             </WeekProvider>
           </PlansProvider>
         </LogsProvider>
