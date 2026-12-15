@@ -3,17 +3,49 @@ import type { CueKind } from './timer';
 export type SoundMode = 'all' | 'beeps' | 'off';
 export const SOUND_MODES: SoundMode[] = ['all', 'beeps', 'off'];
 
+/**
+ * How the timer shares the phone's audio.
+ * mix: plays on top of Spotify and others (they keep playing), but the ring/silent switch mutes it.
+ * loud: ignores the silent switch, but iOS pauses other audio while the timer is open.
+ * A web app cannot do both at once; that needs a native app.
+ */
+export type AudioRoute = 'mix' | 'loud';
+export const AUDIO_ROUTES: AudioRoute[] = ['mix', 'loud'];
+const ROUTE_KEY = 'workouts.timer.route';
+
+export function getAudioRoute(): AudioRoute {
+  try {
+    const v = localStorage.getItem(ROUTE_KEY);
+    if (v === 'mix' || v === 'loud') return v;
+  } catch {
+    /* storage unavailable */
+  }
+  return 'mix';
+}
+
+export function setAudioRoute(route: AudioRoute): void {
+  try {
+    localStorage.setItem(ROUTE_KEY, route);
+  } catch {
+    /* storage unavailable */
+  }
+  applyRoute();
+}
+
+function applyRoute(): void {
+  try {
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession) nav.audioSession.type = getAudioRoute() === 'loud' ? 'playback' : 'ambient';
+  } catch {
+    /* not supported */
+  }
+}
+
 let ctx: AudioContext | null = null;
 
 /** Call from a tap (play). iOS only lets audio start after a user gesture. */
 export function unlockAudio(): void {
-  try {
-    // Plays through the media channel, so the ring/silent switch does not mute the beeps (Safari 16.4+).
-    const nav = navigator as Navigator & { audioSession?: { type: string } };
-    if (nav.audioSession) nav.audioSession.type = 'playback';
-  } catch {
-    /* not supported */
-  }
+  applyRoute();
   try {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;

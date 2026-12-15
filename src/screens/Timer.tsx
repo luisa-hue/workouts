@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import Segmented from '../components/Segmented';
 import TimerForm from '../components/TimerForm';
+import { AUDIO_ROUTES, getAudioRoute, setAudioRoute, type AudioRoute } from '../lib/timerAudio';
 import { useTimer } from '../lib/timer-context';
 import { DEFAULT_CONFIGS, describeConfig, TIMER_MODES, type TimerConfig } from '../lib/timer';
 
@@ -30,6 +32,7 @@ function loadLast(): TimerConfig {
 export default function TimerTab() {
   const timer = useTimer();
   const [initial] = useState(loadLast);
+  const [route, setRoute] = useState<AudioRoute>(getAudioRoute);
   const active = timer.session && timer.status !== 'idle' ? timer.session.config : null;
 
   return (
@@ -68,6 +71,25 @@ export default function TimerTab() {
           timer.begin(config);
         }}
       />
+
+      <section className="card timer-audio">
+        <p className="timer-active-title">Sound with music</p>
+        <Segmented
+          options={AUDIO_ROUTES}
+          value={route}
+          label="Sound with music"
+          labels={{ mix: 'Over my music', loud: 'Always audible' }}
+          onChange={(r) => {
+            setRoute(r);
+            setAudioRoute(r);
+          }}
+        />
+        <p className="row-hint">
+          {route === 'mix'
+            ? 'Beeps play on top of Spotify without pausing it. Needs the ring on (silent switch off).'
+            : 'Beeps play even on silent, but iPhone pauses your music while the timer is open.'}
+        </p>
+      </section>
     </main>
   );
 }

@@ -1797,3 +1797,9 @@ code {
   background: var(--timer);
   color: #000;
 }
+.timer-audio {
+  margin-top: 16px;
+}
+.timer-audio .row-hint {
+  margin-top: 10px;
+}
