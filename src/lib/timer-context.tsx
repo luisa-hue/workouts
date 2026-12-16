@@ -51,7 +51,7 @@ interface TimerState {
 }
 
 const Ctx = createContext<TimerState | null>(null);
-const SOUND_KEY = 'workouts.timer.sound';
+const SOUND_KEY = 'workouts.timer.sound2';
 const THEME_KEY = 'workouts.timer.theme';
 
 function read<T extends string>(key: string, allowed: readonly T[], fallback: T): T {

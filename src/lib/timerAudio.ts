@@ -5,13 +5,13 @@ export const SOUND_MODES: SoundMode[] = ['all', 'beeps', 'off'];
 
 /**
  * How the timer plays its sounds.
- * loud (default): through the media channel, so the ring/silent switch does not mute it. Plain sounds (no speech)
+ * loud: through the media channel, so the ring/silent switch does not mute it. Plain sounds (no speech)
  * did not pause Spotify in testing.
- * mix: as a game would, on top of other audio, but the ring/silent switch mutes it.
+ * mix (default): as a game would, on top of other audio, but the ring/silent switch mutes it.
  */
 export type AudioRoute = 'mix' | 'loud';
 export const AUDIO_ROUTES: AudioRoute[] = ['mix', 'loud'];
-const ROUTE_KEY = 'workouts.timer.route2';
+const ROUTE_KEY = 'workouts.timer.route3';
 
 export function getAudioRoute(): AudioRoute {
   try {
@@ -20,7 +20,7 @@ export function getAudioRoute(): AudioRoute {
   } catch {
     /* storage unavailable */
   }
-  return 'loud';
+  return 'mix';
 }
 
 export function setAudioRoute(route: AudioRoute): void {

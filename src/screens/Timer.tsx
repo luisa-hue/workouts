@@ -75,10 +75,10 @@ export default function TimerTab() {
       <section className="card timer-audio">
         <p className="timer-active-title">Sound with music</p>
         <Segmented
-          options={['loud', 'mix'] as AudioRoute[]}
+          options={['mix', 'loud'] as AudioRoute[]}
           value={route}
           label="Sound with music"
-          labels={{ loud: 'Plays on silent', mix: 'Like a game' }}
+          labels={{ mix: 'Like a game', loud: 'Plays on silent' }}
           onChange={(r) => {
             setRoute(r);
             setAudioRoute(r);

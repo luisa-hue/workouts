@@ -147,7 +147,7 @@ export interface Cue {
 /**
  * The sounds, in order: short beeps for the last 3 seconds of every interval, a long beep when work starts,
  * a lower one when rest starts, a double beep at the very end, and chimes for longer intervals:
- * half way (2 min or more), 1 minute left (3 min or more), 10 seconds left (30 s or more).
+ * half way (30 s or more), 1 minute left (3 min or more), 10 seconds left (30 s or more).
  */
 export function buildCues(segs: Segment[]): Cue[] {
   const cues: Cue[] = [];
@@ -158,7 +158,7 @@ export function buildCues(segs: Segment[]): Cue[] {
     const end = s.start + s.dur;
     if (s.dur >= 4) for (const k of [3, 2, 1]) cues.push({ at: end - k, kind: 'tick' });
     if (s.kind === 'work') {
-      if (s.dur >= 120) cues.push({ at: s.start + s.dur / 2, kind: 'chime', chime: 'half' });
+      if (s.dur >= 30) cues.push({ at: s.start + s.dur / 2, kind: 'chime', chime: 'half' });
       if (s.dur >= 180) cues.push({ at: end - 60, kind: 'chime', chime: 'minute' });
       if (s.dur >= 30) cues.push({ at: end - 10, kind: 'chime', chime: 'ten' });
     }

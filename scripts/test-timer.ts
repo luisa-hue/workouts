@@ -48,7 +48,8 @@ eq('next exercise', xs.filter((s) => s.kind === 'work').map((s) => s.next), ['B'
 const two = buildCues(buildSegments(cfg({ mode: 'EMOM', prep: 10, work: 120, rounds: 2 })));
 eq('2 min set cues', two.filter((c) => c.kind === 'chime').map((c) => [c.at, c.chime]), [[70, 'half'], [120, 'ten'], [190, 'half'], [240, 'ten']].map(([a, t]) => [a, t]).filter(() => true).length ? [[70, 'half'], [120, 'ten'], [190, 'half'], [240, 'ten']] : []);
 eq('3 min set says 1 minute', buildCues(buildSegments(cfg({ mode: 'AMRAP', prep: 0, work: 180 }))).filter((c) => c.kind === 'chime').map((c) => [c.at, c.chime]), [[90, 'half'], [120, 'minute'], [170, 'ten']]);
-eq('1 min set: no half way', buildCues(buildSegments(cfg({ mode: 'EMOM', prep: 0, work: 60, rounds: 1 }))).filter((c) => c.kind === 'chime').map((c) => c.chime), ['ten']);
+eq('1 min set: half and ten', buildCues(buildSegments(cfg({ mode: 'EMOM', prep: 0, work: 60, rounds: 1 }))).filter((c) => c.kind === 'chime').map((c) => c.chime), ['half', 'ten']);
+eq('20 s set: no chimes', buildCues(buildSegments(cfg({ mode: 'EMOM', prep: 0, work: 20, rounds: 1 }))).filter((c) => c.kind === 'chime').length, 0);
 eq('tabata work 20s: no voice', buildCues(buildSegments(tab)).some((c) => c.kind === 'chime'), false);
 const pc = buildCues(buildSegments(cfg({ mode: 'EMOM', prep: 10, work: 60, rounds: 2 })));
 eq('countdown 3-2-1 then go', pc.filter((c) => c.at <= 10).map((c) => [c.at, c.kind]), [[7, 'tick'], [8, 'tick'], [9, 'tick'], [10, 'go']]);
