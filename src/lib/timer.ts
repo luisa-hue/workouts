@@ -7,6 +7,12 @@ export type TimerMode = 'AMRAP' | 'FORTIME' | 'EMOM' | 'TABATA';
 export const TIMER_MODES: TimerMode[] = ['AMRAP', 'FORTIME', 'EMOM', 'TABATA'];
 export const MODE_LABELS: Record<TimerMode, string> = { AMRAP: 'AMRAP', FORTIME: 'For Time', EMOM: 'EMOM', TABATA: 'Tabata' };
 
+/** A block of a table workout (set, bi-set, tri-set...) shown on the full screen timer. */
+export interface TimerBlock {
+  title: string;
+  items: { name: string; target: string }[];
+}
+
 export interface TimerConfig {
   mode: TimerMode;
   /** Countdown before the start, in seconds (0 = none). */
@@ -21,6 +27,8 @@ export interface TimerConfig {
   exercises: string[];
   title?: string;
   workoutText?: string;
+  /** Table workouts: blocks the person swipes between on the full screen. */
+  blocks?: TimerBlock[];
 }
 
 export const DEFAULT_CONFIGS: Record<TimerMode, TimerConfig> = {
@@ -127,12 +135,15 @@ export function viewAt(cfg: TimerConfig, segs: Segment[], t: number): View {
   };
 }
 
+/** Seconds for one turn of the ring when the timer has no end. */
+export const OPEN_RING = 7200;
+
 /** Progress of the current interval, 0 to 1, continuous (not rounded to whole seconds). */
 export function progressAt(cfg: TimerConfig, segs: Segment[], t: number): number {
   const v = viewAt(cfg, segs, t);
   if (v.phase === 'done') return 1;
-  // With no end to count towards (For Time without a cap) the ring turns once a minute.
-  if (v.seg && !Number.isFinite(v.seg.dur)) return (((t - v.seg.start) % 60) + 60) % 60 / 60;
+  // With no end to count towards (For Time without a cap) the ring turns once in two hours.
+  if (v.seg && !Number.isFinite(v.seg.dur)) return (((t - v.seg.start) % OPEN_RING) + OPEN_RING) % OPEN_RING / OPEN_RING;
   return v.progress;
 }
 

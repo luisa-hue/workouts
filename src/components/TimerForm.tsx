@@ -151,10 +151,13 @@ export default function TimerForm({ initial, suggestion, onStart }: { initial: T
   const lineRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
 
   const intervals = cfg.mode === 'EMOM' || cfg.mode === 'TABATA';
+  const forTime = cfg.mode === 'FORTIME';
+  const forever = forTime && cfg.work === 0;
+  const listable = intervals || forTime;
   const cols = columnsFor(cfg.mode);
 
   function setMode(mode: TimerMode) {
-    setCfg((c) => ({ ...DEFAULT_CONFIGS[mode], prep: c.prep, title: c.title, workoutText: c.workoutText }));
+    setCfg((c) => ({ ...DEFAULT_CONFIGS[mode], prep: c.prep, title: c.title, workoutText: c.workoutText, blocks: c.blocks }));
   }
   function patch(p: Partial<TimerConfig>) {
     setCfg((c) => ({ ...c, ...p }));
@@ -183,7 +186,7 @@ export default function TimerForm({ initial, suggestion, onStart }: { initial: T
   }
 
   const exercises = lines.map((l) => l.trim()).filter(Boolean);
-  const final: TimerConfig = { ...cfg, exercises: intervals && exOn ? exercises : [] };
+  const final: TimerConfig = { ...cfg, exercises: listable && exOn ? exercises : [] };
   const total = configTotal(final);
   const noCap = !Number.isFinite(total);
 
@@ -198,7 +201,7 @@ export default function TimerForm({ initial, suggestion, onStart }: { initial: T
 
   function pillText(c: Col): string {
     if (c.key === 'rounds') return String(cfg.rounds);
-    return durationLabel(c.kind as DurationKind, cfg[c.key]);
+    return forTime && forever ? 'Off' : durationLabel(c.kind as DurationKind, cfg[c.key]);
   }
   function setCol(c: Col, v: number) {
     if (c.key === 'rounds') patch({ rounds: v });
@@ -214,7 +217,7 @@ export default function TimerForm({ initial, suggestion, onStart }: { initial: T
         : cfg.mode === 'AMRAP'
           ? 'As many rounds as possible'
           : noCap
-            ? 'Counts up until you finish'
+            ? 'No end. Stop it when you finish.'
             : 'Counts up, stops at the cap';
 
   function start() {
@@ -233,13 +236,23 @@ export default function TimerForm({ initial, suggestion, onStart }: { initial: T
       )}
 
       <section className="card list">
+        {forTime && (
+          <div className="row">
+            <span>
+              Forever
+              <small className="row-hint">Counts up with no end</small>
+            </span>
+            <button type="button" role="switch" aria-checked={forever} aria-label="Forever" className={forever ? 'tswitch on' : 'tswitch'} onClick={() => patch({ work: forever ? 1200 : 0 })}>
+              <span />
+            </button>
+          </div>
+        )}
         {cols.map((c) => (
-          <div className="row" key={c.key}>
+          <div className={forTime && forever ? 'row dim' : 'row'} key={c.key}>
             <span>
               {c.label}
-              {c.key === 'work' && cfg.mode === 'FORTIME' && <small className="row-hint">Tap to pick, or no cap</small>}
             </span>
-            <button type="button" className="pick-pill pressable" onClick={() => { setCustom(false); setPicker(true); }} aria-label={`${c.label}: ${pillText(c)}`}>
+            <button type="button" className="pick-pill pressable" disabled={forTime && forever} onClick={() => { setCustom(false); setPicker(true); }} aria-label={`${c.label}: ${pillText(c)}`}>
               {pillText(c)}
             </button>
           </div>
@@ -264,15 +277,15 @@ export default function TimerForm({ initial, suggestion, onStart }: { initial: T
             {!noCap ? ` · done at ${clockTime(cfg.prep + total)}` : ''}
           </p>
         </div>
-        <p className="total-time">{noCap ? 'Open' : formatClock(total, true)}</p>
+        <p className="total-time">{noCap ? '∞' : formatClock(total, true)}</p>
       </div>
 
-      {intervals && (
+      {listable && (
         <section className="ex-section">
           <div className="ex-head">
             <div>
-              <p className="ex-title">Exercises per interval</p>
-              <p className="ex-sub">{exOn ? 'Shown on the timer as now and next' : 'Off: the timer shows only the time'}</p>
+              <p className="ex-title">{forTime ? 'Show exercises' : 'Exercises per interval'}</p>
+              <p className="ex-sub">{exOn ? (forTime ? 'Listed on the full screen timer' : 'Shown on the timer as now and next') : 'Off: the timer shows only the time'}</p>
             </div>
             <button type="button" role="switch" aria-checked={exOn} aria-label="Use exercises" className={exOn ? 'tswitch on' : 'tswitch'} onClick={toggleEx}>
               <span />

@@ -1,7 +1,7 @@
-import { useRef, useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties, type UIEvent } from 'react';
 import { Bell, Check, Minimize2, Minus, Palette, Pause, Play, Plus, RotateCcw, Volume2, VolumeX, X, ChevronUp } from 'lucide-react';
 import { REST_COLOR, useTimer } from '../lib/timer-context';
-import { formatClock, MODE_LABELS, progressAt } from '../lib/timer';
+import { formatClock, MODE_LABELS, progressAt, type TimerBlock } from '../lib/timer';
 import { useFrame, useLandscape } from '../lib/useLandscape';
 
 /** What the caption says for each phase. */
@@ -11,6 +11,40 @@ export function phaseLabel(phase: string): string {
 
 export function phaseColor(phase: string, theme: string): string {
   return phase === 'rest' || phase === 'done' ? REST_COLOR : phase === 'prep' ? '#ffffff' : theme;
+}
+
+/** Table workouts: swipe sideways between the blocks, neighbours peek in faded, dots show the page. */
+function Blocks({ blocks }: { blocks: TimerBlock[] }) {
+  const [page, setPage] = useState(0);
+  function onScroll(e: UIEvent<HTMLDivElement>) {
+    const el = e.currentTarget;
+    const card = el.firstElementChild as HTMLElement | null;
+    if (!card) return;
+    const step = card.offsetWidth + 12;
+    setPage(Math.max(0, Math.min(blocks.length - 1, Math.round(el.scrollLeft / step))));
+  }
+  return (
+    <div className="blocks">
+      <div className="blocks-track" onScroll={onScroll}>
+        {blocks.map((b, i) => (
+          <section key={i} className={i === page ? 'block-card on' : 'block-card'}>
+            <span className="timer-ex-tag">{b.title}</span>
+            {b.items.map((x, j) => (
+              <div className="block-line" key={j}>
+                <span className="block-name">{x.name}</span>
+                <span className="block-target">{x.target}</span>
+              </div>
+            ))}
+          </section>
+        ))}
+      </div>
+      <div className="blocks-dots" aria-hidden="true">
+        {blocks.map((_, i) => (
+          <i key={i} className={i === page ? 'on' : ''} />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 const R = 140;
@@ -44,6 +78,8 @@ export default function TimerScreen() {
   const intervals = cfg.mode === 'EMOM' || cfg.mode === 'TABATA';
   const exercises = cfg.exercises.filter((e) => e.trim() !== '');
   const hasExercises = intervals && exercises.length > 0;
+  const blocks = cfg.mode === 'FORTIME' && cfg.blocks && cfg.blocks.length > 0 ? cfg.blocks : null;
+  const listOnly = cfg.mode === 'FORTIME' && !blocks && exercises.length > 0;
   const openEnded = cfg.mode === 'FORTIME' && cfg.work === 0;
   const nowText = phase === 'prep' ? 'Get ready' : phase === 'rest' ? 'Rest' : (view.exercise ?? '');
   const nextText = view.next ?? (phase === 'work' ? 'Finish' : '');
@@ -69,7 +105,7 @@ export default function TimerScreen() {
         : `${formatClock(view.workElapsed, true)} so far`;
 
   return (
-    <div className={visible ? 'timer-screen open' : 'timer-screen'} style={{ '--timer': color } as CSSProperties} aria-hidden={!visible}>
+    <div className={`${visible ? 'timer-screen open' : 'timer-screen'}${blocks ? ' blocks-mode' : ''}`} style={{ '--timer': color } as CSSProperties} aria-hidden={!visible}>
       <header className="timer-top">
         <button type="button" className="timer-icon pressable" onClick={t.minimize} aria-label="Back to the small timer">
           <Minimize2 size={24} />
@@ -101,7 +137,7 @@ export default function TimerScreen() {
             />
           </svg>
           <div className="timer-center">
-            <span className="timer-phase">{phaseLabel(phase)}</span>
+            <span className="timer-phase">{blocks && phase === 'work' ? 'Workout' : openEnded && phase === 'work' ? 'Forever' : phaseLabel(phase)}</span>
             <span className="timer-digits">{phase === 'done' && !openEnded && cfg.mode !== 'FORTIME' ? '0:00' : formatClock(view.display)}</span>
             {status === 'paused' && <span className="timer-paused">Paused</span>}
           </div>
@@ -126,7 +162,19 @@ export default function TimerScreen() {
           </div>
         )}
 
-        {hasExercises ? (
+        {blocks ? (
+          <Blocks blocks={blocks} />
+        ) : listOnly ? (
+          <div className="timer-ex timer-ex-list">
+            <span className="timer-ex-tag">Workout</span>
+            {exercises.map((e, i) => (
+              <div key={i} className="timer-line plain">
+                <span>{i + 1}</span>
+                {e}
+              </div>
+            ))}
+          </div>
+        ) : hasExercises ? (
           <div className="timer-ex timer-ex-list">
             <span className="timer-ex-tag">Workout</span>
             {/* The current exercise is always first; the others move up behind it. */}

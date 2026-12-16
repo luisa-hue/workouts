@@ -28,13 +28,11 @@ function BlockCard({
   dayIndex,
   block,
   onLog,
-  onTimer,
 }: {
   date: string;
   dayIndex: number;
   block: PlanBlock;
   onLog: () => void;
-  onTimer: () => void;
 }) {
   const plans = usePlans();
   const label = BLOCK_LABEL[block.kind];
@@ -85,10 +83,6 @@ function BlockCard({
           Log
         </button>
       )}
-        <button type="button" className="log-btn pressable" onClick={onTimer} aria-label="Timer">
-          <TimerIcon size={16} />
-          Timer
-        </button>
       </div>
     </section>
   );
@@ -104,11 +98,20 @@ function PlanTodayInner({ plan, onGoSettings, jumpToToday }: { plan: Plan; onGoS
   const [logTarget, setLogTarget] = useState<PlanLogTarget | null>(null);
   const [timerTarget, setTimerTarget] = useState<TimerTarget | null>(null);
 
-  // No time is written in these tables, so the timer opens as a plain stopwatch (For Time, no cap) with the block listed.
-  function openTimer(b: PlanBlock) {
-    const text = b.items.map(({ item }) => `${prettyName(item.name)}  ${item.reps ? `${item.sets} × ${item.reps}` : `${item.sets} ${item.sets === 1 ? 'set' : 'sets'}`}`).join('\n');
-    const title = BLOCK_LABEL[b.kind] || day?.label || 'Workout';
-    setTimerTarget({ id: Date.now(), suggestion: null, config: { ...DEFAULT_CONFIGS.FORTIME, title, workoutText: text } });
+  // No time is written in these tables, so one stopwatch runs for the whole workout (For Time, no end, no cap).
+  function openTimer() {
+    if (!day) return;
+    const blocks = blocksOf(day)
+      .filter((b) => b.kind !== 'note')
+      .map((b) => ({
+        title: BLOCK_LABEL[b.kind] ?? 'Set',
+        items: b.items.map(({ item }) => ({
+          name: prettyName(item.name),
+          target: item.reps ? `${item.sets} × ${item.reps}` : `${item.sets} ${item.sets === 1 ? 'set' : 'sets'}`,
+        })),
+      }));
+    const text = blocks.map((b) => [b.title.toUpperCase(), ...b.items.map((x) => `${x.name}  ${x.target}`)].join('\n')).join('\n\n');
+    setTimerTarget({ id: Date.now(), suggestion: null, config: { ...DEFAULT_CONFIGS.FORTIME, title: `Treino ${day.label}`, workoutText: text, blocks } });
   }
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -236,6 +239,10 @@ function PlanTodayInner({ plan, onGoSettings, jumpToToday }: { plan: Plan; onGoS
         <>
           <div className="plan-head">
             <h2>Treino {day.label}</h2>
+            <button type="button" className="plan-timer pressable" onClick={openTimer} aria-label="Workout timer">
+              <TimerIcon size={14} />
+              Timer
+            </button>
             {day.tag && <span className="pill">{prettyName(day.tag)}</span>}
             <button type="button" className="link-btn pressable" onClick={() => setPicking((v) => !v)}>
               Switch
@@ -259,7 +266,6 @@ function PlanTodayInner({ plan, onGoSettings, jumpToToday }: { plan: Plan; onGoS
                 dayIndex={dayIndex}
                 block={b}
                 onLog={() => setLogTarget({ date, dayIndex, kind: b.kind, items: b.items })}
-                onTimer={() => openTimer(b)}
               />
             ),
           )}

@@ -1,4 +1,4 @@
-import { buildCues, buildSegments, configTotal, DEFAULT_CONFIGS, formatClock, viewAt, type TimerConfig } from '../src/lib/timer.ts';
+import { progressAt, buildCues, buildSegments, configTotal, DEFAULT_CONFIGS, formatClock, viewAt, type TimerConfig } from '../src/lib/timer.ts';
 import { extractExercises, suggestTimer } from '../src/lib/timerParse.ts';
 
 let fail = 0;
@@ -103,4 +103,9 @@ eq('times are not items', extractExercises('10:00 warm up\n12:30 work'), []);
   eq('series: one tidy entry', pull?.config.exercises, ['6 Pull-ups@RPE 8\n3 Sets\n10 KB SDHP@24/32kg\n20s MAX Effort Erg']);
 }
 console.log(fail === 0 ? 'ALL PASS' : `${fail} FAILED`);
+// Open For Time: the ring turns once in two hours.
+{
+  const open = cfg({ mode: 'FORTIME', prep: 0, work: 0 });
+  eq('open ring at 1 h', progressAt(open, buildSegments(open), 3600), 0.5);
+}
 process.exit(fail ? 1 : 0);
