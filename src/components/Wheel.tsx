@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useSheetDrag } from '../lib/useSheetDrag';
 
 export interface WheelOption {
   value: number;
@@ -55,14 +54,11 @@ export function WheelColumn({ options, value, onChange, label }: { options: Whee
 
 /** A panel that slides up over the sheet, with its own grab handle (swipe down closes it). */
 export function PickerPanel({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
-  const drag = useSheetDrag(onClose);
   return createPortal(
     <>
       <div className={open ? 'backdrop picker-backdrop open' : 'backdrop picker-backdrop'} onClick={onClose} />
-      <div className={open ? 'sheet picker-panel open' : 'sheet picker-panel'} style={drag.style} role="dialog" aria-modal="true" aria-hidden={!open} aria-label={title}>
-        <div className="sheet-handle" {...drag.handle}>
-          <div className="sheet-grab" />
-        </div>
+      <div className={open ? 'sheet picker-panel open' : 'sheet picker-panel'} role="dialog" aria-modal="true" aria-hidden={!open} aria-label={title}>
+        <div className="sheet-grab" />
         <div className="picker-head">
           <h2 className="log-title">{title}</h2>
           <button type="button" className="picker-done pressable" onClick={onClose}>

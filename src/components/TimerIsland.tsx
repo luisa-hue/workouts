@@ -61,7 +61,7 @@ export default function TimerIsland() {
       <span className="island-under">{under}</span>
       <div className="island-bottom">
         {status !== 'done' && (
-          <button type="button" className="island-pill pressable" onClick={toggle} tabIndex={visible ? 0 : -1} aria-label={status === 'running' ? 'Pause' : 'Resume'}>
+          <button type="button" className="island-pill pressable" onClick={toggle} tabIndex={visible ? 0 : -1} aria-label={status === 'running' ? 'Pause' : status === 'idle' ? 'Start' : 'Resume'}>
             {status === 'running' ? <Pause size={20} fill="currentColor" strokeWidth={1} /> : <Play size={20} fill="currentColor" strokeWidth={1} />}
           </button>
         )}

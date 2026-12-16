@@ -4,14 +4,14 @@ export type SoundMode = 'all' | 'beeps' | 'off';
 export const SOUND_MODES: SoundMode[] = ['all', 'beeps', 'off'];
 
 /**
- * How the timer shares the phone's audio.
- * mix: plays on top of Spotify and others (they keep playing), but the ring/silent switch mutes it.
- * loud: ignores the silent switch, but iOS pauses other audio while the timer is open.
- * A web app cannot do both at once; that needs a native app.
+ * How the timer plays its sounds.
+ * loud (default): through the media channel, so the ring/silent switch does not mute it. Plain sounds (no speech)
+ * did not pause Spotify in testing.
+ * mix: as a game would, on top of other audio, but the ring/silent switch mutes it.
  */
 export type AudioRoute = 'mix' | 'loud';
 export const AUDIO_ROUTES: AudioRoute[] = ['mix', 'loud'];
-const ROUTE_KEY = 'workouts.timer.route';
+const ROUTE_KEY = 'workouts.timer.route2';
 
 export function getAudioRoute(): AudioRoute {
   try {
@@ -20,7 +20,7 @@ export function getAudioRoute(): AudioRoute {
   } catch {
     /* storage unavailable */
   }
-  return 'mix';
+  return 'loud';
 }
 
 export function setAudioRoute(route: AudioRoute): void {
@@ -62,8 +62,15 @@ export function unlockAudio(): void {
   }
 }
 
+/** iOS can suspend the audio context (screen lock, a call, a route change): wake it before a sound. */
+function ready(): boolean {
+  if (!ctx) return false;
+  if (ctx.state !== 'running') void ctx.resume();
+  return true;
+}
+
 function tone(freq: number, startIn: number, dur: number, gain: number): void {
-  if (!ctx) return;
+  if (!ready() || !ctx) return;
   const t0 = ctx.currentTime + Math.max(0, startIn);
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
@@ -99,7 +106,7 @@ export function beep(kind: Exclude<CueKind, 'chime'>, delay: number): void {
 
 /** Soft bell: a sine with a quick attack and a long decay, plus a quiet octave on top. */
 function bell(freq: number, startIn: number, dur: number, gain: number): void {
-  if (!ctx) return;
+  if (!ready() || !ctx) return;
   const t0 = ctx.currentTime + Math.max(0, startIn);
   for (const [mult, level] of [[1, 1], [2, 0.18]] as const) {
     const osc = ctx.createOscillator();

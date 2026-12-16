@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Segmented from '../components/Segmented';
 import TimerForm from '../components/TimerForm';
-import { AUDIO_ROUTES, getAudioRoute, setAudioRoute, type AudioRoute } from '../lib/timerAudio';
+import { getAudioRoute, setAudioRoute, type AudioRoute } from '../lib/timerAudio';
 import { useTimer } from '../lib/timer-context';
 import { DEFAULT_CONFIGS, describeConfig, TIMER_MODES, type TimerConfig } from '../lib/timer';
 
@@ -47,7 +47,7 @@ export default function TimerTab() {
       {active && (
         <section className="card timer-active">
           <p className="timer-active-title">
-            {timer.status === 'done' ? 'Finished' : timer.status === 'paused' ? 'Paused' : 'Running'}: {describeConfig(active)}
+            {timer.status === 'done' ? 'Finished' : timer.status === 'paused' ? 'Paused' : timer.status === 'idle' ? 'Ready' : 'Running'}: {describeConfig(active)}
           </p>
           <div className="timer-active-actions">
             <button type="button" className="secondary-btn pressable" onClick={timer.expand}>
@@ -75,19 +75,19 @@ export default function TimerTab() {
       <section className="card timer-audio">
         <p className="timer-active-title">Sound with music</p>
         <Segmented
-          options={AUDIO_ROUTES}
+          options={['loud', 'mix'] as AudioRoute[]}
           value={route}
           label="Sound with music"
-          labels={{ mix: 'Over my music', loud: 'Always audible' }}
+          labels={{ loud: 'Plays on silent', mix: 'Like a game' }}
           onChange={(r) => {
             setRoute(r);
             setAudioRoute(r);
           }}
         />
         <p className="row-hint">
-          {route === 'mix'
-            ? 'Beeps play on top of Spotify without pausing it. Needs the ring on (silent switch off).'
-            : 'Beeps play even on silent, but iPhone pauses your music while the timer is open.'}
+          {route === 'loud'
+            ? 'Beeps and chimes play even when the ring switch is on silent. They should not pause your music; tell me if they do.'
+            : 'Plays on top of your music like a game does, but the ring switch on silent mutes it.'}
         </p>
       </section>
     </main>

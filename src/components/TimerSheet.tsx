@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import TimerForm from './TimerForm';
 import { useKeyboardInset } from './LogSheet';
 import { useTimer } from '../lib/timer-context';
-import { useSheetDrag } from '../lib/useSheetDrag';
+import { X } from 'lucide-react';
 import type { TimerConfig } from '../lib/timer';
 import type { Suggestion } from '../lib/timerParse';
 
@@ -18,7 +18,6 @@ export default function TimerSheet({ target, onClose }: { target: TimerTarget | 
   const timer = useTimer();
   const open = target !== null;
   const kb = useKeyboardInset(open);
-  const drag = useSheetDrag(onClose);
 
   // Keep the last target while the sheet slides out.
   const [shown, setShown] = useState<TimerTarget | null>(target);
@@ -26,20 +25,20 @@ export default function TimerSheet({ target, onClose }: { target: TimerTarget | 
     if (target) setShown(target);
   }, [target]);
   const t = target ?? shown;
-  const kbStyle = kb.height ? { bottom: kb.bottom, maxHeight: kb.height - 12 } : undefined;
-  const style = { ...kbStyle, ...drag.style };
+  const style = kb.height ? { bottom: kb.bottom, maxHeight: kb.height - 12 } : undefined;
 
   return (
     <>
       <div className={open ? 'backdrop open' : 'backdrop'} onClick={onClose} />
       <div className={open ? 'sheet log-sheet open' : 'sheet log-sheet'} style={style} role="dialog" aria-modal="true" aria-hidden={!open} aria-label="Timer">
-        <div className="sheet-handle" {...drag.handle}>
-          <div className="sheet-grab" />
-        </div>
+        <div className="sheet-grab" />
         {t && (
           <>
             <div className="log-head">
               <h2 className="log-title">{t.config.title ?? 'Timer'}</h2>
+              <button type="button" className="sheet-x pressable" onClick={onClose} aria-label="Close">
+                <X size={20} />
+              </button>
             </div>
             <TimerForm
               key={t.id}

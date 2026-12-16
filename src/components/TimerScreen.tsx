@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { Bell, Check, Minimize2, Minus, Palette, Pause, Play, Plus, RotateCcw, Volume2, VolumeX, X, ChevronUp } from 'lucide-react';
 import { REST_COLOR, useTimer } from '../lib/timer-context';
 import { formatClock, MODE_LABELS, progressAt } from '../lib/timer';
@@ -26,7 +26,6 @@ export default function TimerScreen() {
   const [showWorkout, setShowWorkout] = useState(false);
   const arc = useRef<SVGCircleElement>(null);
   const { session, view, status } = t;
-  const listRef = useRef<HTMLDivElement>(null);
 
   // The ring grows on every animation frame, so it never moves in steps.
   useFrame(() => {
@@ -35,11 +34,6 @@ export default function TimerScreen() {
     arc.current.style.strokeDasharray = `${Math.max(0.0001, p) * CIRC} ${CIRC}`;
     arc.current.style.opacity = p < 0.002 ? '0' : '1';
   }, status === 'running');
-
-  const currentRound = view?.round ?? 0;
-  useEffect(() => {
-    listRef.current?.querySelector('.timer-line.on')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [currentRound]);
 
   if (!session || !view) return null;
   const visible = landscape || t.full;
@@ -133,12 +127,13 @@ export default function TimerScreen() {
         )}
 
         {hasExercises ? (
-          <div className="timer-ex timer-ex-list" ref={listRef}>
+          <div className="timer-ex timer-ex-list">
             <span className="timer-ex-tag">Workout</span>
-            {exercises.map((e, i) => (
-              <div key={i} className={i === current ? 'timer-line on' : 'timer-line'}>
-                <span>{i + 1}</span>
-                {e}
+            {/* The current exercise is always first; the others move up behind it. */}
+            {exercises.map((e, i) => ({ e, n: i + 1 })).map((_, k, all) => all[(Math.max(0, current) + k) % all.length]).map((x, k) => (
+              <div key={x.n} className={k === 0 && current >= 0 ? 'timer-line on' : 'timer-line'}>
+                <span>{x.n}</span>
+                {x.e}
               </div>
             ))}
           </div>

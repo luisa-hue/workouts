@@ -62,11 +62,28 @@ export function extractExercises(text: string): string[] {
   return [];
 }
 
+/**
+ * When the workout has no numbered list, the whole series is what you do in every interval:
+ * the lines under the "Every ..." header, tidied, as one entry.
+ */
+export function seriesText(text: string): string[] {
+  const lines: string[] = [];
+  for (const raw of text.split('\n')) {
+    let line = raw.trim();
+    if (!line) continue;
+    if (/^every\b/i.test(line) || /\be\d*mom\b/i.test(line) || /^then\s*[;:.,-]*$/i.test(line)) continue;
+    line = line.replace(/\s*[-–:;]\s*$/, '');
+    if (line.length > 40) line = line.replace(/\s[-–]\s.*$/, '');
+    if (line) lines.push(line);
+  }
+  return lines.length > 0 ? [lines.join('\n')] : [];
+}
+
 function make(base: Partial<TimerConfig> & Pick<TimerConfig, 'mode'>, title: string, text: string, withExercises: boolean): Suggestion {
   const config: TimerConfig = {
     ...DEFAULT_CONFIGS[base.mode],
     ...base,
-    exercises: withExercises ? extractExercises(text) : [],
+    exercises: withExercises ? (extractExercises(text).length > 0 ? extractExercises(text) : seriesText(text)) : [],
     title: title.trim() || undefined,
     workoutText: [title.trim(), text.trim()].filter(Boolean).join('\n\n') || undefined,
   };

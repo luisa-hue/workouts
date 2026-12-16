@@ -163,12 +163,9 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     cueIndex.current = 0;
     setRounds(0);
     setFull(false);
-    // Starting the timer is the tap that unlocks the sound, so it begins right away.
-    unlockAudio();
-    const at = Date.now();
-    setClock({ base: 0, startedAt: at });
-    setNow(at);
-    setStatus('running');
+    // The card opens ready; the countdown starts when play is tapped there or on the full screen.
+    setClock({ base: 0, startedAt: null });
+    setStatus('idle');
   }, []);
 
   const play = useCallback(() => {

@@ -1,10 +1,39 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Plus, X } from 'lucide-react';
 import Segmented from './Segmented';
 import { PickerPanel, WheelColumn, type WheelOption } from './Wheel';
 import { useTimer } from '../lib/timer-context';
 import { configTotal, DEFAULT_CONFIGS, formatClock, MODE_LABELS, TIMER_MODES, type TimerConfig, type TimerMode } from '../lib/timer';
 import type { Suggestion } from '../lib/timerParse';
+
+/** A text box that grows with its text; the keyboard must not hide it, so it scrolls itself into view on focus. */
+function LineInput({ value, onChange, label, inputRef }: { value: string; onChange: (v: string) => void; label: string; inputRef: (el: HTMLTextAreaElement | null) => void }) {
+  const el = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => {
+    if (!el.current) return;
+    el.current.style.height = '0px';
+    el.current.style.height = `${el.current.scrollHeight}px`;
+  }, [value]);
+  return (
+    <textarea
+      ref={(node) => {
+        el.current = node;
+        inputRef(node);
+      }}
+      rows={1}
+      value={value}
+      aria-label={label}
+      placeholder="Exercise"
+      onChange={(e) => onChange(e.target.value)}
+      onFocus={(e) => {
+        const target = e.currentTarget;
+        // Wait for the keyboard to finish opening, then bring the box to the middle of what is left.
+        window.setTimeout(() => target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
+      }}
+    />
+  );
+}
 
 const PREP_CHOICES = [0, 3, 5, 10, 15, 20, 30];
 
@@ -119,6 +148,7 @@ export default function TimerForm({ initial, suggestion, onStart }: { initial: T
   const [lines, setLines] = useState<string[]>(initial.exercises);
   const [picker, setPicker] = useState(false);
   const [custom, setCustom] = useState(false);
+  const lineRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
 
   const intervals = cfg.mode === 'EMOM' || cfg.mode === 'TABATA';
   const cols = columnsFor(cfg.mode);
@@ -135,11 +165,21 @@ export default function TimerForm({ initial, suggestion, onStart }: { initial: T
     setLines(suggestion.config.exercises);
     setExOn(suggestion.config.exercises.length > 0);
   }
+  function addLine() {
+    // The new row is on screen and focused inside the tap, so the keyboard opens straight away.
+    flushSync(() => setLines((ls) => [...ls, '']));
+    lineRefs.current[lineRefs.current.length - 1]?.focus();
+  }
   function toggleEx() {
-    setExOn((on) => {
-      if (!on && lines.length === 0) setLines(['']);
-      return !on;
-    });
+    if (!exOn && lines.length === 0) {
+      flushSync(() => {
+        setLines(['']);
+        setExOn(true);
+      });
+      lineRefs.current[0]?.focus();
+      return;
+    }
+    setExOn((on) => !on);
   }
 
   const exercises = lines.map((l) => l.trim()).filter(Boolean);
@@ -243,18 +283,20 @@ export default function TimerForm({ initial, suggestion, onStart }: { initial: T
               {lines.map((line, i) => (
                 <div className="ex-row" key={i}>
                   <span className="ex-num">{i + 1}</span>
-                  <input
+                  <LineInput
                     value={line}
-                    aria-label={`Interval ${i + 1}`}
-                    placeholder="Exercise"
-                    onChange={(e) => setLines((ls) => ls.map((l, j) => (j === i ? e.target.value : l)))}
+                    label={`Interval ${i + 1}`}
+                    inputRef={(node) => {
+                      lineRefs.current[i] = node;
+                    }}
+                    onChange={(v) => setLines((ls) => ls.map((l, j) => (j === i ? v : l)))}
                   />
                   <button type="button" className="ex-del pressable" aria-label={`Remove interval ${i + 1}`} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
                     <X size={16} />
                   </button>
                 </div>
               ))}
-              <button type="button" className="ex-add pressable" onClick={() => setLines((ls) => [...ls, ''])}>
+              <button type="button" className="ex-add pressable" onClick={addLine}>
                 <Plus size={16} /> Add line
               </button>
             </div>
