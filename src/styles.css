@@ -2251,3 +2251,8 @@ code {
   max-height: 34dvh;
   overflow-y: auto;
 }
+
+/* The timer sheet keeps clear of the frosted strip iOS draws at the top, so its title and X can be tapped. */
+.timer-sheet {
+  max-height: calc(100dvh - 140px);
+}

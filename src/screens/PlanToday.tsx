@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Pencil, Plus } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Pencil, Plus, Timer as TimerIcon } from 'lucide-react';
 import CalendarSheet from '../components/CalendarSheet';
+import TimerSheet, { type TimerTarget } from '../components/TimerSheet';
+import { DEFAULT_CONFIGS } from '../lib/timer';
 import PlanLogSheet, { type PlanLogTarget } from '../components/PlanLogSheet';
 import { usePlans } from '../lib/plans-context';
 import {
@@ -26,11 +28,13 @@ function BlockCard({
   dayIndex,
   block,
   onLog,
+  onTimer,
 }: {
   date: string;
   dayIndex: number;
   block: PlanBlock;
   onLog: () => void;
+  onTimer: () => void;
 }) {
   const plans = usePlans();
   const label = BLOCK_LABEL[block.kind];
@@ -53,6 +57,7 @@ function BlockCard({
           </li>
         ))}
       </ul>
+      <div className="part-actions">
       {has ? (
         <button type="button" className="logged pressable" onClick={onLog} aria-label="Edit log">
           <Check size={16} className="logged-check" />
@@ -80,6 +85,11 @@ function BlockCard({
           Log
         </button>
       )}
+        <button type="button" className="log-btn pressable" onClick={onTimer} aria-label="Timer">
+          <TimerIcon size={16} />
+          Timer
+        </button>
+      </div>
     </section>
   );
 }
@@ -92,6 +102,14 @@ function PlanTodayInner({ plan, onGoSettings, jumpToToday }: { plan: Plan; onGoS
   const [picking, setPicking] = useState(false);
   const [override, setOverride] = useState<number | null>(null);
   const [logTarget, setLogTarget] = useState<PlanLogTarget | null>(null);
+  const [timerTarget, setTimerTarget] = useState<TimerTarget | null>(null);
+
+  // No time is written in these tables, so the timer opens as a plain stopwatch (For Time, no cap) with the block listed.
+  function openTimer(b: PlanBlock) {
+    const text = b.items.map(({ item }) => `${prettyName(item.name)}  ${item.reps ? `${item.sets} × ${item.reps}` : `${item.sets} ${item.sets === 1 ? 'set' : 'sets'}`}`).join('\n');
+    const title = BLOCK_LABEL[b.kind] || day?.label || 'Workout';
+    setTimerTarget({ id: Date.now(), suggestion: null, config: { ...DEFAULT_CONFIGS.FORTIME, title, workoutText: text } });
+  }
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -241,6 +259,7 @@ function PlanTodayInner({ plan, onGoSettings, jumpToToday }: { plan: Plan; onGoS
                 dayIndex={dayIndex}
                 block={b}
                 onLog={() => setLogTarget({ date, dayIndex, kind: b.kind, items: b.items })}
+                onTimer={() => openTimer(b)}
               />
             ),
           )}
@@ -277,6 +296,7 @@ function PlanTodayInner({ plan, onGoSettings, jumpToToday }: { plan: Plan; onGoS
       )}
 
       <PlanLogSheet target={logTarget} onClose={() => setLogTarget(null)} />
+      <TimerSheet target={timerTarget} onClose={() => setTimerTarget(null)} />
 
       <CalendarSheet
         open={calendarOpen}

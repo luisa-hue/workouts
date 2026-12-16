@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useFlingClose } from '../lib/useFlingClose';
 import TimerForm from './TimerForm';
 import { useKeyboardInset } from './LogSheet';
 import { useTimer } from '../lib/timer-context';
@@ -18,6 +19,8 @@ export default function TimerSheet({ target, onClose }: { target: TimerTarget | 
   const timer = useTimer();
   const open = target !== null;
   const kb = useKeyboardInset(open);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useFlingClose(sheetRef, open, onClose);
 
   // Keep the last target while the sheet slides out.
   const [shown, setShown] = useState<TimerTarget | null>(target);
@@ -30,7 +33,7 @@ export default function TimerSheet({ target, onClose }: { target: TimerTarget | 
   return (
     <>
       <div className={open ? 'backdrop open' : 'backdrop'} onClick={onClose} />
-      <div className={open ? 'sheet log-sheet open' : 'sheet log-sheet'} style={style} role="dialog" aria-modal="true" aria-hidden={!open} aria-label="Timer">
+      <div ref={sheetRef} className={open ? 'sheet log-sheet timer-sheet open' : 'sheet log-sheet timer-sheet'} style={style} role="dialog" aria-modal="true" aria-hidden={!open} aria-label="Timer">
         <div className="sheet-grab" />
         {t && (
           <>
