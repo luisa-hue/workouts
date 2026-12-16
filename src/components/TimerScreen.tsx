@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type UIEvent } from 'react';
-import { Bell, Check, Minimize2, Minus, Palette, Pause, Play, Plus, RotateCcw, Volume2, VolumeX, X, ChevronUp } from 'lucide-react';
+import { Bell, Check, Minimize2, Minus, Palette, Pause, Play, Plus, RotateCcw, Volume2, VolumeX, X, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { REST_COLOR, useTimer } from '../lib/timer-context';
 import { formatClock, MODE_LABELS, progressAt, type TimerBlock } from '../lib/timer';
 import { useFrame, useLandscape } from '../lib/useLandscape';
@@ -16,16 +16,22 @@ export function phaseColor(phase: string, theme: string): string {
 /** Table workouts: swipe sideways between the blocks, neighbours peek in faded, dots show the page. */
 function Blocks({ blocks }: { blocks: TimerBlock[] }) {
   const [page, setPage] = useState(0);
+  const track = useRef<HTMLDivElement>(null);
+  const step = () => {
+    const card = track.current?.firstElementChild as HTMLElement | null;
+    return card ? card.offsetWidth + 12 : 0;
+  };
   function onScroll(e: UIEvent<HTMLDivElement>) {
-    const el = e.currentTarget;
-    const card = el.firstElementChild as HTMLElement | null;
-    if (!card) return;
-    const step = card.offsetWidth + 12;
-    setPage(Math.max(0, Math.min(blocks.length - 1, Math.round(el.scrollLeft / step))));
+    const w = step();
+    if (w) setPage(Math.max(0, Math.min(blocks.length - 1, Math.round(e.currentTarget.scrollLeft / w))));
+  }
+  function go(to: number) {
+    const i = Math.max(0, Math.min(blocks.length - 1, to));
+    track.current?.scrollTo({ left: i * step(), behavior: 'smooth' });
   }
   return (
     <div className="blocks">
-      <div className="blocks-track" onScroll={onScroll}>
+      <div className="blocks-track" ref={track} onScroll={onScroll}>
         {blocks.map((b, i) => (
           <section key={i} className={i === page ? 'block-card on' : 'block-card'}>
             <span className="timer-ex-tag">{b.title}</span>
@@ -38,11 +44,20 @@ function Blocks({ blocks }: { blocks: TimerBlock[] }) {
           </section>
         ))}
       </div>
-      <div className="blocks-dots" aria-hidden="true">
-        {blocks.map((_, i) => (
-          <i key={i} className={i === page ? 'on' : ''} />
-        ))}
+      <div className="blocks-nav">
+        <button type="button" className="blocks-arrow pressable" onClick={() => go(page - 1)} disabled={page === 0} aria-label="Previous block">
+          <ChevronLeft size={20} />
+        </button>
+        <div className="blocks-dots" aria-hidden="true">
+          {blocks.map((_, i) => (
+            <i key={i} className={i === page ? 'on' : ''} />
+          ))}
+        </div>
+        <button type="button" className="blocks-arrow pressable" onClick={() => go(page + 1)} disabled={page === blocks.length - 1} aria-label="Next block">
+          <ChevronRight size={20} />
+        </button>
       </div>
+      <p className="blocks-hint">Swipe to change block</p>
     </div>
   );
 }

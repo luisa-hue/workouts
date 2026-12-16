@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Pencil, Plus, Timer as TimerIcon } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Pencil, Play, Plus } from 'lucide-react';
 import CalendarSheet from '../components/CalendarSheet';
 import TimerSheet, { type TimerTarget } from '../components/TimerSheet';
 import { DEFAULT_CONFIGS } from '../lib/timer';
@@ -238,12 +238,19 @@ function PlanTodayInner({ plan, onGoSettings, jumpToToday }: { plan: Plan; onGoS
       {day && dayIndex !== null ? (
         <>
           <div className="plan-head">
-            <h2>Treino {day.label}</h2>
+            <div className="plan-title">
+              <h2>Treino {day.label}</h2>
+              {day.tag && <span className="pill">{prettyName(day.tag)}</span>}
+            </div>
             <button type="button" className="plan-timer pressable" onClick={openTimer} aria-label="Workout timer">
-              <TimerIcon size={14} />
-              Timer
+              <span className="plan-timer-icon">
+                <Play size={13} fill="currentColor" strokeWidth={1} />
+              </span>
+              <span className="plan-timer-text">
+                <strong>Timer</strong>
+                <small>Whole workout</small>
+              </span>
             </button>
-            {day.tag && <span className="pill">{prettyName(day.tag)}</span>}
             <button type="button" className="link-btn pressable" onClick={() => setPicking((v) => !v)}>
               Switch
             </button>
