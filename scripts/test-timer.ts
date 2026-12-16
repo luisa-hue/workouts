@@ -1,5 +1,5 @@
 import { progressAt, buildCues, buildSegments, configTotal, DEFAULT_CONFIGS, formatClock, viewAt, type TimerConfig } from '../src/lib/timer.ts';
-import { extractExercises, suggestTimer } from '../src/lib/timerParse.ts';
+import { extractExercises, listLines, suggestTimer } from '../src/lib/timerParse.ts';
 
 let fail = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -85,7 +85,7 @@ eq('plain strength: no timer', lab('Back Squat', '5 x 5 @ 75%\nRest 2 min betwee
 eq('5x3 not time', lab('', '5 x 3 sets of deadlifts'), null);
 eq('empty', s('', ''), null);
 eq('amrap beats every', lab('', 'AMRAP 12: 5 burpees\nEvery 4 min x 3 sets'), 'AMRAP 12:00');
-eq('amrap has no exercises', s('', 'AMRAP 12\n(1) a\n(2) b')?.config.exercises, []);
+eq('amrap lists the movements', s('', 'AMRAP 12\n(1) a\n(2) b')?.config.exercises, ['a', 'b']);
 
 // ---- exercise extraction
 eq('numbered', extractExercises('Every 2 min\n1) Pull-ups\n2) Push-ups\n3) Squats'), ['Pull-ups', 'Push-ups', 'Squats']);
@@ -107,5 +107,12 @@ console.log(fail === 0 ? 'ALL PASS' : `${fail} FAILED`);
 {
   const open = cfg({ mode: 'FORTIME', prep: 0, work: 0 });
   eq('open ring at 1 h', progressAt(open, buildSegments(open), 3600), 0.5);
+}
+// AMRAP and For Time list the movements as written.
+{
+  const am = suggestTimer('ENGINE', 'AMRAP 12\n10 Wall Balls@9/6kg\n8 Burpees over the Bar\n6 Pull-ups');
+  eq('amrap mode', am?.config.mode, 'AMRAP');
+  eq('amrap lines', am?.config.exercises, ['10 Wall Balls@9/6kg', '8 Burpees over the Bar', '6 Pull-ups']);
+  eq('list drops header and Then', listLines('For Time\nThen;\n21 Thrusters -\n21 Pull-ups'), ['21 Thrusters', '21 Pull-ups']);
 }
 process.exit(fail ? 1 : 0);

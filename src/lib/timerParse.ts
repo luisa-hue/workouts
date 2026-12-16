@@ -79,11 +79,32 @@ export function seriesText(text: string): string[] {
   return lines.length > 0 ? [lines.join('\n')] : [];
 }
 
+/**
+ * For AMRAP and For Time the movements are listed as they are written, one per line, without the timer header.
+ */
+export function listLines(text: string): string[] {
+  const out: string[] = [];
+  for (const raw of text.split('\n')) {
+    let line = raw.trim().replace(/^[-•*]\s*/, '');
+    if (!line) continue;
+    if (/^(amrap|for[ -]?time|every|e\d*mom|emom|tabata|time ?cap|cap)\b/i.test(line)) continue;
+    if (/^then\s*[;:.,-]*$/i.test(line)) continue;
+    if (/^(perform|score|note|rest)\b/i.test(line) && line.length > 40) continue;
+    line = line.replace(/\s*[-–:;]\s*$/, '');
+    if (line) out.push(line);
+  }
+  return out.slice(0, 12);
+}
+
 function make(base: Partial<TimerConfig> & Pick<TimerConfig, 'mode'>, title: string, text: string, withExercises: boolean): Suggestion {
   const config: TimerConfig = {
     ...DEFAULT_CONFIGS[base.mode],
     ...base,
-    exercises: withExercises ? (extractExercises(text).length > 0 ? extractExercises(text) : seriesText(text)) : [],
+    exercises: withExercises
+      ? (extractExercises(text).length > 0 ? extractExercises(text) : seriesText(text))
+      : extractExercises(text).length > 0
+        ? extractExercises(text)
+        : listLines(text),
     title: title.trim() || undefined,
     workoutText: [title.trim(), text.trim()].filter(Boolean).join('\n\n') || undefined,
   };

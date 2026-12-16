@@ -94,7 +94,7 @@ export default function TimerScreen() {
   const exercises = cfg.exercises.filter((e) => e.trim() !== '');
   const hasExercises = intervals && exercises.length > 0;
   const blocks = cfg.mode === 'FORTIME' && cfg.blocks && cfg.blocks.length > 0 ? cfg.blocks : null;
-  const listOnly = cfg.mode === 'FORTIME' && !blocks && exercises.length > 0;
+  const listOnly = (cfg.mode === 'FORTIME' || cfg.mode === 'AMRAP') && !blocks && exercises.length > 0;
   const openEnded = cfg.mode === 'FORTIME' && cfg.work === 0;
   const nowText = phase === 'prep' ? 'Get ready' : phase === 'rest' ? 'Rest' : (view.exercise ?? '');
   const nextText = view.next ?? (phase === 'work' ? 'Finish' : '');

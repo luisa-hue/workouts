@@ -153,7 +153,7 @@ export default function TimerForm({ initial, suggestion, onStart }: { initial: T
   const intervals = cfg.mode === 'EMOM' || cfg.mode === 'TABATA';
   const forTime = cfg.mode === 'FORTIME';
   const forever = forTime && cfg.work === 0;
-  const listable = intervals || forTime;
+  const listable = intervals || forTime || cfg.mode === 'AMRAP';
   const cols = columnsFor(cfg.mode);
 
   function setMode(mode: TimerMode) {
@@ -284,8 +284,8 @@ export default function TimerForm({ initial, suggestion, onStart }: { initial: T
         <section className="ex-section">
           <div className="ex-head">
             <div>
-              <p className="ex-title">{forTime ? 'Show exercises' : 'Exercises per interval'}</p>
-              <p className="ex-sub">{exOn ? (forTime ? 'Listed on the full screen timer' : 'Shown on the timer as now and next') : 'Off: the timer shows only the time'}</p>
+              <p className="ex-title">{intervals ? 'Exercises per interval' : 'Show exercises'}</p>
+              <p className="ex-sub">{exOn ? (intervals ? 'Shown on the timer as now and next' : 'Listed on the full screen timer') : 'Off: the timer shows only the time'}</p>
             </div>
             <button type="button" role="switch" aria-checked={exOn} aria-label="Use exercises" className={exOn ? 'tswitch on' : 'tswitch'} onClick={toggleEx}>
               <span />
