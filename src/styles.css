@@ -1583,6 +1583,12 @@ code {
 .timer-ex-list {
   display: none;
 }
+.timer-ex-list.list-shown {
+  display: block;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
 .timer-ex-now {
   display: flex;
   align-items: baseline;

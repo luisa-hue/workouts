@@ -180,7 +180,7 @@ export default function TimerScreen() {
         {blocks ? (
           <Blocks blocks={blocks} />
         ) : listOnly ? (
-          <div className="timer-ex timer-ex-list">
+          <div className="timer-ex timer-ex-list list-shown">
             <span className="timer-ex-tag">Workout</span>
             {exercises.map((e, i) => (
               <div key={i} className="timer-line plain">
