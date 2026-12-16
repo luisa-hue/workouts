@@ -116,7 +116,7 @@ export default function Today({ onGoSettings, jumpToToday }: { onGoSettings: () 
     setTimerTarget({
       id: Date.now(),
       suggestion,
-      config: suggestion?.config ?? { ...DEFAULT_CONFIGS.EMOM, title: title.trim() || undefined, workoutText },
+      config: { ...(suggestion?.config ?? DEFAULT_CONFIGS.EMOM), title: title.trim() || undefined, workoutText },
     });
   }
   const [doneBusy, setDoneBusy] = useState(false);

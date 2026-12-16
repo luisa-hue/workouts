@@ -1,20 +1,56 @@
-import { useEffect, useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Plus, X } from 'lucide-react';
 import Segmented from './Segmented';
+import { PickerPanel, WheelColumn, type WheelOption } from './Wheel';
 import { useTimer } from '../lib/timer-context';
 import { configTotal, DEFAULT_CONFIGS, formatClock, MODE_LABELS, TIMER_MODES, type TimerConfig, type TimerMode } from '../lib/timer';
 import type { Suggestion } from '../lib/timerParse';
 
 const PREP_CHOICES = [0, 3, 5, 10, 15, 20, 30];
 
-/** Minutes and seconds as two small number fields. */
+function range(from: number, to: number, step: number): number[] {
+  const out: number[] = [];
+  for (let v = from; v <= to; v += step) out.push(v);
+  return out;
+}
+
+type DurationKind = 'every' | 'work' | 'rest' | 'amrap' | 'cap';
+
+/** The times a wheel offers: fine steps for short times, coarser for long ones (15 s to 3 min, 30 s to 5 min, then 1 min). */
+function durationValues(kind: DurationKind, current: number): number[] {
+  let base: number[];
+  switch (kind) {
+    case 'every':
+      base = [...range(15, 180, 15), ...range(210, 300, 30), ...range(360, 1800, 60)];
+      break;
+    case 'work':
+      base = [...range(5, 60, 5), ...range(75, 180, 15), ...range(210, 300, 30), ...range(360, 600, 60)];
+      break;
+    case 'rest':
+      base = [0, ...range(5, 60, 5), ...range(75, 180, 15), ...range(210, 300, 30)];
+      break;
+    case 'amrap':
+      base = [...range(60, 300, 30), ...range(360, 5400, 60)];
+      break;
+    case 'cap':
+      base = [0, ...range(60, 300, 30), ...range(360, 5400, 60)];
+      break;
+  }
+  return Array.from(new Set([...base, current])).sort((a, b) => a - b);
+}
+
+function durationLabel(kind: DurationKind, v: number): string {
+  if (v === 0) return kind === 'cap' ? 'No cap' : 'None';
+  return formatClock(v);
+}
+
+/** Minutes and seconds typed in, for a time the wheel does not offer. */
 function DurationField({ value, onChange, label }: { value: number; onChange: (seconds: number) => void; label: string }) {
   const m = Math.floor(value / 60);
   const s = value % 60;
   const [mt, setMt] = useState(String(m));
   const [st, setSt] = useState(String(s).padStart(2, '0'));
 
-  // Follow changes that come from outside (switching type, applying the suggestion).
   useEffect(() => {
     if (Number(mt || 0) * 60 + Number(st || 0) !== value) {
       setMt(String(m));
@@ -53,31 +89,39 @@ function DurationField({ value, onChange, label }: { value: number; onChange: (s
   );
 }
 
-function RoundsField({ value, onChange }: { value: number; onChange: (n: number) => void }) {
-  const clamp = (n: number) => Math.min(200, Math.max(1, n));
-  return (
-    <span className="rounds-field">
-      <button type="button" className="round-btn pressable" aria-label="Fewer" onClick={() => onChange(clamp(value - 1))}>
-        <Minus size={16} />
-      </button>
-      <input
-        inputMode="numeric"
-        aria-label="Rounds"
-        value={String(value)}
-        onFocus={(e) => e.target.select()}
-        onChange={(e) => onChange(clamp(Number(e.target.value.replace(/\D/g, '').slice(0, 3) || 1)))}
-      />
-      <button type="button" className="round-btn pressable" aria-label="More" onClick={() => onChange(clamp(value + 1))}>
-        <Plus size={16} />
-      </button>
-    </span>
-  );
+interface Col {
+  key: 'work' | 'rest' | 'rounds';
+  label: string;
+  kind?: DurationKind;
+}
+
+function columnsFor(mode: TimerMode): Col[] {
+  switch (mode) {
+    case 'AMRAP':
+      return [{ key: 'work', label: 'Time', kind: 'amrap' }];
+    case 'FORTIME':
+      return [{ key: 'work', label: 'Time cap', kind: 'cap' }];
+    case 'EMOM':
+      return [{ key: 'work', label: 'Every', kind: 'every' }, { key: 'rounds', label: 'Rounds' }];
+    case 'TABATA':
+      return [{ key: 'work', label: 'Work', kind: 'work' }, { key: 'rest', label: 'Rest', kind: 'rest' }, { key: 'rounds', label: 'Rounds' }];
+  }
+}
+
+function clockTime(secondsFromNow: number): string {
+  return new Date(Date.now() + secondsFromNow * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
 export default function TimerForm({ initial, suggestion, onStart }: { initial: TimerConfig; suggestion?: Suggestion | null; onStart: (config: TimerConfig) => void }) {
   const timer = useTimer();
   const [cfg, setCfg] = useState<TimerConfig>(initial);
-  const [exText, setExText] = useState(initial.exercises.join('\n'));
+  const [exOn, setExOn] = useState(initial.exercises.some((e) => e.trim() !== ''));
+  const [lines, setLines] = useState<string[]>(initial.exercises);
+  const [picker, setPicker] = useState(false);
+  const [custom, setCustom] = useState(false);
+
+  const intervals = cfg.mode === 'EMOM' || cfg.mode === 'TABATA';
+  const cols = columnsFor(cfg.mode);
 
   function setMode(mode: TimerMode) {
     setCfg((c) => ({ ...DEFAULT_CONFIGS[mode], prep: c.prep, title: c.title, workoutText: c.workoutText }));
@@ -87,13 +131,51 @@ export default function TimerForm({ initial, suggestion, onStart }: { initial: T
   }
   function applySuggestion() {
     if (!suggestion) return;
-    setCfg(suggestion.config);
-    setExText(suggestion.config.exercises.join('\n'));
+    setCfg({ ...suggestion.config, title: cfg.title, workoutText: cfg.workoutText });
+    setLines(suggestion.config.exercises);
+    setExOn(suggestion.config.exercises.length > 0);
+  }
+  function toggleEx() {
+    setExOn((on) => {
+      if (!on && lines.length === 0) setLines(['']);
+      return !on;
+    });
   }
 
-  const exercises = exText.split('\n').map((l) => l.trim()).filter(Boolean);
-  const final: TimerConfig = { ...cfg, exercises: cfg.mode === 'EMOM' || cfg.mode === 'TABATA' ? exercises : [] };
+  const exercises = lines.map((l) => l.trim()).filter(Boolean);
+  const final: TimerConfig = { ...cfg, exercises: intervals && exOn ? exercises : [] };
   const total = configTotal(final);
+  const noCap = !Number.isFinite(total);
+
+  const roundOptions: WheelOption[] = useMemo(() => {
+    const max = Math.max(100, cfg.rounds);
+    return Array.from({ length: max }, (_, i) => {
+      const n = i + 1;
+      const t = configTotal({ ...cfg, rounds: n });
+      return { value: n, label: `${n} · ${formatClock(t)}` };
+    });
+  }, [cfg]);
+
+  function pillText(c: Col): string {
+    if (c.key === 'rounds') return String(cfg.rounds);
+    return durationLabel(c.kind as DurationKind, cfg[c.key]);
+  }
+  function setCol(c: Col, v: number) {
+    if (c.key === 'rounds') patch({ rounds: v });
+    else if (c.key === 'work') patch({ work: cfg.mode === 'FORTIME' ? v : Math.max(1, v) });
+    else patch({ rest: v });
+  }
+
+  const sub =
+    cfg.mode === 'EMOM'
+      ? `${cfg.rounds} rounds × ${formatClock(cfg.work)}`
+      : cfg.mode === 'TABATA'
+        ? `${cfg.rounds} rounds × ${formatClock(cfg.work)} work, ${formatClock(cfg.rest)} rest`
+        : cfg.mode === 'AMRAP'
+          ? 'As many rounds as possible'
+          : noCap
+            ? 'Counts up until you finish'
+            : 'Counts up, stops at the cap';
 
   function start() {
     if (timer.session && (timer.status === 'running' || timer.status === 'paused') && !window.confirm('Replace the timer that is running?')) return;
@@ -111,44 +193,17 @@ export default function TimerForm({ initial, suggestion, onStart }: { initial: T
       )}
 
       <section className="card list">
-        {cfg.mode === 'AMRAP' && (
-          <div className="row">
-            <span>Time</span>
-            <DurationField label="Time" value={cfg.work} onChange={(work) => patch({ work: Math.max(1, work) })} />
-          </div>
-        )}
-        {cfg.mode === 'FORTIME' && (
-          <div className="row">
+        {cols.map((c) => (
+          <div className="row" key={c.key}>
             <span>
-              Time cap<small className="row-hint">0:00 = no cap</small>
+              {c.label}
+              {c.key === 'work' && cfg.mode === 'FORTIME' && <small className="row-hint">Tap to pick, or no cap</small>}
             </span>
-            <DurationField label="Time cap" value={cfg.work} onChange={(work) => patch({ work })} />
+            <button type="button" className="pick-pill pressable" onClick={() => { setCustom(false); setPicker(true); }} aria-label={`${c.label}: ${pillText(c)}`}>
+              {pillText(c)}
+            </button>
           </div>
-        )}
-        {cfg.mode === 'EMOM' && (
-          <div className="row">
-            <span>Every</span>
-            <DurationField label="Interval" value={cfg.work} onChange={(work) => patch({ work: Math.max(1, work) })} />
-          </div>
-        )}
-        {cfg.mode === 'TABATA' && (
-          <>
-            <div className="row">
-              <span>Work</span>
-              <DurationField label="Work" value={cfg.work} onChange={(work) => patch({ work: Math.max(1, work) })} />
-            </div>
-            <div className="row">
-              <span>Rest</span>
-              <DurationField label="Rest" value={cfg.rest} onChange={(rest) => patch({ rest })} />
-            </div>
-          </>
-        )}
-        {(cfg.mode === 'EMOM' || cfg.mode === 'TABATA') && (
-          <div className="row">
-            <span>Rounds</span>
-            <RoundsField value={cfg.rounds} onChange={(rounds) => patch({ rounds })} />
-          </div>
-        )}
+        ))}
         <label className="row">
           <span>Countdown</span>
           <select className="inline-select" value={cfg.prep} onChange={(e) => patch({ prep: Number(e.target.value) })}>
@@ -161,25 +216,91 @@ export default function TimerForm({ initial, suggestion, onStart }: { initial: T
         </label>
       </section>
 
-      {(cfg.mode === 'EMOM' || cfg.mode === 'TABATA') && (
-        <label className="log-field">
-          <span className="field-label">What to do in each interval (optional)</span>
-          <textarea
-            rows={Math.min(8, Math.max(3, exercises.length + 1))}
-            value={exText}
-            onChange={(e) => setExText(e.target.value)}
-            placeholder={'One line per interval, in order.\n800m Row\n60m Burpee Broad Jump'}
-          />
-        </label>
+      <div className="total-card">
+        <div>
+          <p className="total-label">This will take</p>
+          <p className="total-sub">
+            {sub}
+            {!noCap ? ` · done at ${clockTime(cfg.prep + total)}` : ''}
+          </p>
+        </div>
+        <p className="total-time">{noCap ? 'Open' : formatClock(total, true)}</p>
+      </div>
+
+      {intervals && (
+        <section className="ex-section">
+          <div className="ex-head">
+            <div>
+              <p className="ex-title">Exercises per interval</p>
+              <p className="ex-sub">{exOn ? 'Shown on the timer as now and next' : 'Off: the timer shows only the time'}</p>
+            </div>
+            <button type="button" role="switch" aria-checked={exOn} aria-label="Use exercises" className={exOn ? 'tswitch on' : 'tswitch'} onClick={toggleEx}>
+              <span />
+            </button>
+          </div>
+          {exOn && (
+            <div className="card list ex-list">
+              {lines.map((line, i) => (
+                <div className="ex-row" key={i}>
+                  <span className="ex-num">{i + 1}</span>
+                  <input
+                    value={line}
+                    aria-label={`Interval ${i + 1}`}
+                    placeholder="Exercise"
+                    onChange={(e) => setLines((ls) => ls.map((l, j) => (j === i ? e.target.value : l)))}
+                  />
+                  <button type="button" className="ex-del pressable" aria-label={`Remove interval ${i + 1}`} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
+                    <X size={16} />
+                  </button>
+                </div>
+              ))}
+              <button type="button" className="ex-add pressable" onClick={() => setLines((ls) => [...ls, ''])}>
+                <Plus size={16} /> Add line
+              </button>
+            </div>
+          )}
+        </section>
       )}
 
-      <p className="timer-total">
-        {Number.isFinite(total) ? `Total ${formatClock(total)}` : 'No time cap'}
-        {cfg.prep > 0 ? ` + ${cfg.prep}s countdown` : ''}
-      </p>
-      <button type="button" className="primary-btn pressable" onClick={start}>
+      <button type="button" className="primary-btn timer-start pressable" onClick={start}>
         Start
       </button>
+
+      <PickerPanel open={picker} title={cols.map((c) => c.label).join(' · ')} onClose={() => setPicker(false)}>
+        <div className="wheel-wrap">
+          <div className="wheel-band" />
+          <div className="wheel-heads">
+            {cols.map((c) => (
+              <span key={c.key}>{c.label}</span>
+            ))}
+          </div>
+          <div className="wheel-cols">
+            {cols.map((c) => {
+              const options: WheelOption[] =
+                c.key === 'rounds'
+                  ? roundOptions
+                  : durationValues(c.kind as DurationKind, cfg[c.key]).map((v) => ({ value: v, label: durationLabel(c.kind as DurationKind, v) }));
+              return <WheelColumn key={c.key + cfg.mode} label={c.label} options={options} value={cfg[c.key]} onChange={(v) => setCol(c, v)} />;
+            })}
+          </div>
+        </div>
+        <button type="button" className="link-btn wheel-custom" onClick={() => setCustom((v) => !v)}>
+          Set custom time
+        </button>
+        {custom && (
+          <div className="wheel-custom-fields">
+            {cols
+              .filter((c) => c.kind)
+              .map((c) => (
+                <div className="row" key={c.key}>
+                  <span>{c.label}</span>
+                  <DurationField label={c.label} value={cfg[c.key as 'work' | 'rest']} onChange={(v) => setCol(c, v)} />
+                </div>
+              ))}
+          </div>
+        )}
+        <p className="wheel-note">15 s steps up to 3:00, 30 s up to 5:00, then 1 min. Rounds shows the total time.</p>
+      </PickerPanel>
     </div>
   );
 }

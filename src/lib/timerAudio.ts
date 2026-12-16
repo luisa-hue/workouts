@@ -1,4 +1,4 @@
-import type { CueKind } from './timer';
+import type { ChimeKind, CueKind } from './timer';
 
 export type SoundMode = 'all' | 'beeps' | 'off';
 export const SOUND_MODES: SoundMode[] = ['all', 'beeps', 'off'];
@@ -60,11 +60,6 @@ export function unlockAudio(): void {
   } catch {
     /* audio unavailable */
   }
-  try {
-    window.speechSynthesis?.speak(new SpeechSynthesisUtterance(''));
-  } catch {
-    /* speech unavailable */
-  }
 }
 
 function tone(freq: number, startIn: number, dur: number, gain: number): void {
@@ -84,7 +79,7 @@ function tone(freq: number, startIn: number, dur: number, gain: number): void {
 }
 
 /** The classic gym beeps. `delay` is how many seconds from now it should sound. */
-export function beep(kind: Exclude<CueKind, 'say'>, delay: number): void {
+export function beep(kind: Exclude<CueKind, 'chime'>, delay: number): void {
   switch (kind) {
     case 'tick':
       tone(880, delay, 0.15, 0.55);
@@ -102,26 +97,41 @@ export function beep(kind: Exclude<CueKind, 'say'>, delay: number): void {
   }
 }
 
-export function speak(text: string): void {
-  try {
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US';
-    u.rate = 1;
-    u.volume = 1;
-    const voice = synth.getVoices().find((v) => v.lang === 'en-US') ?? synth.getVoices().find((v) => v.lang.startsWith('en'));
-    if (voice) u.voice = voice;
-    synth.speak(u);
-  } catch {
-    /* speech unavailable */
+/** Soft bell: a sine with a quick attack and a long decay, plus a quiet octave on top. */
+function bell(freq: number, startIn: number, dur: number, gain: number): void {
+  if (!ctx) return;
+  const t0 = ctx.currentTime + Math.max(0, startIn);
+  for (const [mult, level] of [[1, 1], [2, 0.18]] as const) {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq * mult;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain * level, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
   }
 }
 
-export function stopSpeaking(): void {
-  try {
-    window.speechSynthesis?.cancel();
-  } catch {
-    /* speech unavailable */
+/**
+ * Chimes for long intervals. They replace the spoken calls: speech makes iOS pause the music, plain sounds do not.
+ * half: two slow notes going up. minute: one long bell. ten: three quick notes going up.
+ */
+export function chime(kind: ChimeKind, delay: number): void {
+  switch (kind) {
+    case 'half':
+      bell(659, delay, 0.9, 0.5);
+      bell(880, delay + 0.28, 1.2, 0.5);
+      break;
+    case 'minute':
+      bell(784, delay, 1.8, 0.55);
+      break;
+    case 'ten':
+      bell(523, delay, 0.5, 0.5);
+      bell(659, delay + 0.13, 0.5, 0.5);
+      bell(784, delay + 0.26, 0.9, 0.5);
+      break;
   }
 }

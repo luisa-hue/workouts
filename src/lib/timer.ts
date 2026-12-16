@@ -127,17 +127,27 @@ export function viewAt(cfg: TimerConfig, segs: Segment[], t: number): View {
   };
 }
 
-export type CueKind = 'tick' | 'go' | 'rest' | 'end' | 'say';
+/** Progress of the current interval, 0 to 1, continuous (not rounded to whole seconds). */
+export function progressAt(cfg: TimerConfig, segs: Segment[], t: number): number {
+  const v = viewAt(cfg, segs, t);
+  if (v.phase === 'done') return 1;
+  // With no end to count towards (For Time without a cap) the ring turns once a minute.
+  if (v.seg && !Number.isFinite(v.seg.dur)) return (((t - v.seg.start) % 60) + 60) % 60 / 60;
+  return v.progress;
+}
+
+export type ChimeKind = 'half' | 'minute' | 'ten';
+export type CueKind = 'tick' | 'go' | 'rest' | 'end' | 'chime';
 export interface Cue {
   at: number;
   kind: CueKind;
-  text?: string;
+  chime?: ChimeKind;
 }
 
 /**
  * The sounds, in order: short beeps for the last 3 seconds of every interval, a long beep when work starts,
- * a lower one when rest starts, a double beep at the very end, and the voice calls for longer intervals:
- * "Half way there" (2 min or more), "1 minute" (3 min or more), "10 seconds" (30 s or more).
+ * a lower one when rest starts, a double beep at the very end, and chimes for longer intervals:
+ * half way (2 min or more), 1 minute left (3 min or more), 10 seconds left (30 s or more).
  */
 export function buildCues(segs: Segment[]): Cue[] {
   const cues: Cue[] = [];
@@ -148,9 +158,9 @@ export function buildCues(segs: Segment[]): Cue[] {
     const end = s.start + s.dur;
     if (s.dur >= 4) for (const k of [3, 2, 1]) cues.push({ at: end - k, kind: 'tick' });
     if (s.kind === 'work') {
-      if (s.dur >= 120) cues.push({ at: s.start + s.dur / 2, kind: 'say', text: 'Half way there' });
-      if (s.dur >= 180) cues.push({ at: end - 60, kind: 'say', text: '1 minute' });
-      if (s.dur >= 30) cues.push({ at: end - 10, kind: 'say', text: '10 seconds' });
+      if (s.dur >= 120) cues.push({ at: s.start + s.dur / 2, kind: 'chime', chime: 'half' });
+      if (s.dur >= 180) cues.push({ at: end - 60, kind: 'chime', chime: 'minute' });
+      if (s.dur >= 30) cues.push({ at: end - 10, kind: 'chime', chime: 'ten' });
     }
   });
   const finish = segmentsEnd(segs);
