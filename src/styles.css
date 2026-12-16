@@ -1830,7 +1830,7 @@ code {
 .island {
   --bw: calc(min(100vw - 24px, 520px) - 56px);
   position: fixed;
-  top: calc(env(safe-area-inset-top) + 26px);
+  top: calc(env(safe-area-inset-top) + 6px);
   left: 50%;
   z-index: 60;
   width: calc(100% - 24px);
@@ -1926,8 +1926,8 @@ code {
 }
 .island-under {
   left: 28px;
-  top: 82px;
-  font-size: 12px;
+  top: 80px;
+  font-size: 14px;
   color: #aeaeb2;
   font-variant-numeric: tabular-nums;
 }
