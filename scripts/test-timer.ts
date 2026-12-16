@@ -94,8 +94,6 @@ eq('letters', extractExercises('A) Run 200m\nB) Rest'), ['Run 200m', 'Rest']);
 eq('one item is not a list', extractExercises('1) Only one'), []);
 eq('times are not items', extractExercises('10:00 warm up\n12:30 work'), []);
 
-process.exit(fail ? 1 : 0);
-
 // A series without a numbered list: the lines under "Every" become one entry for every interval.
 {
   const pull = suggestTimer('PULL STRENGTH', 'Every 2:30 x 4 Sets\n\n6 Pull-ups@RPE 8 - Add weight, perform at bodyweight or use band to achieve rep scheme based on your strength.\n\nThen;\n\n3 Sets -\n10 KB SDHP@24/32kg\n20s MAX Effort Erg');
@@ -104,3 +102,4 @@ process.exit(fail ? 1 : 0);
   eq('series: one tidy entry', pull?.config.exercises, ['6 Pull-ups@RPE 8\n3 Sets\n10 KB SDHP@24/32kg\n20s MAX Effort Erg']);
 }
 console.log(fail === 0 ? 'ALL PASS' : `${fail} FAILED`);
+process.exit(fail ? 1 : 0);
